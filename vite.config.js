@@ -5,5 +5,5 @@ import react from "@vitejs/plugin-react";
 // For a user site (https://<user>.github.io/), keep base as "/".
 export default defineConfig({
   plugins: [react()],
-  base: "/",
+  base: "/NoDirectionInMovement/",
 });
