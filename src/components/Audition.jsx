@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 
 // Audio asset paths (files live in /public/audio/).
-const START_AUDIO = "/audio/StartAudition.mp3";
-const END_AUDIO = "/audio/EndAudition.mp3";
+const BASE = import.meta.env.BASE_URL;
+const START_AUDIO = `${BASE}audio/StartAudition.mp3`;
+const END_AUDIO = `${BASE}audio/EndAudition.mp3`;
 const SET_A = [
-  "/audio/a1.mp3",
-  "/audio/a2.mp3",
-  "/audio/a3.mp3",
+  `${BASE}audio/a1.mp3`,
+  `${BASE}audio/a2.mp3`,
+  `${BASE}audio/a3.mp3`,
 ];
 const SET_B = [
-  "/audio/b1.mp3",
-  "/audio/b2.mp3",
-  "/audio/b3.mp3",
+  `${BASE}audio/b1.mp3`,
+  `${BASE}audio/b2.mp3`,
+  `${BASE}audio/b3.mp3`,
 ];
 
 // Timing constants (milliseconds) â€” per the locked spec.
