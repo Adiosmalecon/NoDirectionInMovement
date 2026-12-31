@@ -70,22 +70,23 @@ Write-TextFile "package.json" @'
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.1",
-    "vite": "^5.4.0"
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.4.6"
   }
 }
 '@
 
 # ---------- vite.config.js ----------
+# NOTE: base is set for a PROJECT site (https://<user>.github.io/<repo>/).
+# Replace REPLACE_WITH_REPO_NAME with your repository name.
+# For a user site (https://<user>.github.io/), use "/" instead.
 Write-TextFile "vite.config.js" @'
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// For a project site (https://<user>.github.io/<repo>/), set base to "/<repo>/".
-// For a user site (https://<user>.github.io/), keep base as "/".
 export default defineConfig({
   plugins: [react()],
-  base: "/",
+  base: "/REPLACE_WITH_REPO_NAME/",
 });
 '@
 
@@ -121,10 +122,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
@@ -190,26 +191,16 @@ Write-TextFile "public\video-thumb.svg" @'
 </svg>
 '@
 
-# ---------- public/project-video.mp4 (dummy via ffmpeg, or README fallback) ----------
-$ffmpeg = Get-Command ffmpeg -ErrorAction SilentlyContinue
-if ($ffmpeg) {
-  Write-Host "-> Generating placeholder video with ffmpeg..." -ForegroundColor Cyan
-  & ffmpeg -y -loglevel error `
-    -f lavfi -i "color=c=0x1a1a2e:s=1280x720:d=10" `
-    -f lavfi -i "sine=frequency=440:duration=10" `
-    -vf "drawtext=text='Project video placeholder':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2" `
-    -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest -movflags +faststart `
-    (Join-Path $Target "public\project-video.mp4")
-  if ($LASTEXITCODE -ne 0) {
-    Write-Host "! ffmpeg failed. Writing README fallback." -ForegroundColor Yellow
-    $ffmpeg = $null
-  }
-}
-if (-not $ffmpeg) {
-  Write-Host "! ffmpeg not found - writing public\VIDEO_README.txt instead." -ForegroundColor Yellow
-  Write-TextFile "public\VIDEO_README.txt" @'
+# ---------- public/project-video.mp4 placeholder ----------
+Write-TextFile "public\PROJECT_VIDEO_README.txt" @'
 Place your project video here as `project-video.mp4`.
 The About section thumbnail opens this file in a fullscreen overlay.
+
+The video is referenced via import.meta.env.BASE_URL, so it resolves
+correctly on both local dev and a GitHub Pages project site.
+
+Recommended encoding: H.264 video + AAC audio in MP4.
+Keep the file under 100 MB (GitHub Pages per-file limit).
 
 Generate a dummy with ffmpeg:
   ffmpeg -f lavfi -i color=c=0x1a1a2e:s=1280x720:d=10 ^
@@ -218,7 +209,6 @@ Generate a dummy with ffmpeg:
     -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest -movflags +faststart ^
     public\project-video.mp4
 '@
-}
 
 # ---------- public/audio/README.txt ----------
 Write-TextFile "public\audio\README.txt" @'
@@ -227,8 +217,8 @@ Audition audio assets
 
 Place your audio files in this folder. The Audition component
 (src/components/Audition.jsx) references them by these names by default.
-Use .mp3 (or change the extensions in the SET_A / SET_B / START / END
-constants at the top of Audition.jsx).
+All paths are prefixed with import.meta.env.BASE_URL so they work on a
+GitHub Pages project site.
 
 Required files:
   StartAudition.mp3    Fixed clip played when the audition starts.
@@ -379,10 +369,12 @@ export default function Hero() {
 }
 '@
 
-# ---------- src/components/About.jsx ----------
+# ---------- src/components/About.jsx (BASE_URL paths) ----------
 Write-TextFile "src\components\About.jsx" @'
 import { useCallback, useRef, useState } from "react";
 import VideoOverlay from "./VideoOverlay.jsx";
+
+const BASE = import.meta.env.BASE_URL;
 
 export default function About() {
   const [open, setOpen] = useState(false);
@@ -420,7 +412,7 @@ export default function About() {
           aria-label="Play the project video"
         >
           <img
-            src="/video-thumb.svg"
+            src={`${BASE}video-thumb.svg`}
             alt=""
             className="video-thumb-img"
             width="1200"
@@ -432,7 +424,7 @@ export default function About() {
         </button>
       </div>
 
-      {open && <VideoOverlay src="/project-video.mp4" onClose={close} />}
+      {open && <VideoOverlay src={`${BASE}project-video.mp4`} onClose={close} />}
     </section>
   );
 }
@@ -522,22 +514,24 @@ export default function VideoOverlay({ src, onClose }) {
 }
 '@
 
-# ---------- src/components/Audition.jsx ----------
+# ---------- src/components/Audition.jsx (BASE_URL paths) ----------
 Write-TextFile "src\components\Audition.jsx" @'
 import { useEffect, useRef, useState } from "react";
 
 // Audio asset paths (files live in /public/audio/).
-const START_AUDIO = "/audio/StartAudition.mp3";
-const END_AUDIO = "/audio/EndAudition.mp3";
+// Prefixed with BASE_URL so they resolve on a GitHub Pages project site.
+const BASE = import.meta.env.BASE_URL;
+const START_AUDIO = `${BASE}audio/StartAudition.mp3`;
+const END_AUDIO = `${BASE}audio/EndAudition.mp3`;
 const SET_A = [
-  "/audio/a1.mp3",
-  "/audio/a2.mp3",
-  "/audio/a3.mp3",
+  `${BASE}audio/a1.mp3`,
+  `${BASE}audio/a2.mp3`,
+  `${BASE}audio/a3.mp3`,
 ];
 const SET_B = [
-  "/audio/b1.mp3",
-  "/audio/b2.mp3",
-  "/audio/b3.mp3",
+  `${BASE}audio/b1.mp3`,
+  `${BASE}audio/b2.mp3`,
+  `${BASE}audio/b3.mp3`,
 ];
 
 // Timing constants (milliseconds) — per the locked spec.
@@ -1599,15 +1593,15 @@ Write-Host ""
 Write-Host "OK: Files created in $Target" -ForegroundColor Green
 Write-Host ""
 Write-Host "Next steps:" -ForegroundColor Cyan
-Write-Host "  1. npm install"
-Write-Host "  2. Add your audio assets to public\audio\ (see README.txt inside)."
-Write-Host "  3. npm run dev            # preview at http://localhost:5173"
-Write-Host "  4. Edit src\components\ApplicationForm.jsx -> replace"
+Write-Host "  1. Edit vite.config.js: replace REPLACE_WITH_REPO_NAME"
+Write-Host "     with your GitHub repository name."
+Write-Host "  2. npm install"
+Write-Host "  3. Add your audio assets to public\audio\ (see README.txt inside)."
+Write-Host "  4. Add your video to public\ as project-video.mp4 (see README.txt)."
+Write-Host "  5. npm run dev            # preview at http://localhost:5173"
+Write-Host "  6. Edit src\components\ApplicationForm.jsx -> replace"
 Write-Host "     REPLACE_WITH_YOUR_ID with your Formspree endpoint."
-Write-Host "  5. Edit vite.config.js base if this is a project site:"
-Write-Host "     base: '/<repo-name>/' instead of '/'"
-Write-Host "     (also prefix /audio/ paths in Audition.jsx with import.meta.env.BASE_URL)"
-Write-Host "  6. Edit index.html: replace yourusername and [Project Name]."
-Write-Host "  7. git init; git add .; git commit -m 'Initial MVP'"
-Write-Host "  8. Push to GitHub (branch main)."
-Write-Host "  9. GitHub -> Settings -> Pages -> Source: GitHub Actions."
+Write-Host "  7. Edit index.html: replace yourusername and [Project Name]."
+Write-Host "  8. git init; git add .; git commit -m 'Initial MVP'"
+Write-Host "  9. Push to GitHub (branch main)."
+Write-Host " 10. GitHub -> Settings -> Pages -> Source: GitHub Actions."
