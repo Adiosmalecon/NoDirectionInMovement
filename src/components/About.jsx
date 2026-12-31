@@ -37,7 +37,7 @@ export default function About() {
           aria-label="Play the project video"
         >
           <img
-            src="/video-thumb.svg"
+            src={`${import.meta.env.BASE_URL}video-thumb.svg`}
             alt=""
             className="video-thumb-img"
             width="1200"
@@ -49,7 +49,7 @@ export default function About() {
         </button>
       </div>
 
-      {open && <VideoOverlay src="/project-video.mp4" onClose={close} />}
+      {open && <VideoOverlay src={`${import.meta.env.BASE_URL}project-video.mp4`} onClose={close} />}
     </section>
   );
 }
